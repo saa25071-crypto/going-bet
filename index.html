@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ふんわりパピー - 睡眠成長アプリ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&display=swap');
+
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            transition: background 1.5s ease;
+        }
+
+        /* アニメーション定義 */
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-15px); } }
+        @keyframes wag { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(20deg); } }
+        @keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+        @keyframes evolution-flash { 
+            0% { filter: brightness(1) white; transform: scale(1); }
+            50% { filter: brightness(3) white; transform: scale(1.2); }
+            100% { filter: brightness(1); transform: scale(1); }
+        }
+
+        .puppy-main { animation: float 4s ease-in-out infinite; transition: all 1s ease; }
+        .tail { animation: wag 0.8s ease-in-out infinite; transform-origin: 110px 220px; }
+        .eye-group { animation: blink 5s infinite; transform-origin: center 130px; }
+        .glow { filter: blur(40px); opacity: 0.5; transition: all 1.5s ease; }
+        
+        .evolution-ready {
+            animation: evolution-flash 0.5s ease-in-out;
+        }
+
+        .night-mode {
+            background: linear-gradient(to b, #0f172a, #1e1b4b) !important;
+        }
+        .night-mode .glow { background: #312e81 !important; opacity: 0.3; }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-[#E0F2FE] to-[#F5F3FF] min-h-screen flex flex-col items-center justify-center">
+
+    <!-- 背景装飾 -->
+    <div id="bg-glow-1" class="fixed top-1/4 left-1/4 w-64 h-64 bg-white rounded-full glow"></div>
+    <div id="bg-glow-2" class="fixed bottom-1/4 right-1/4 w-80 h-80 bg-purple-200 rounded-full glow"></div>
+
+    <div class="relative z-10 w-full max-w-md flex flex-col items-center p-6">
+        
+        <!-- ステータスバー -->
+        <div class="w-full space-y-2 mb-8 px-4">
+            <div class="flex justify-between items-center text-slate-600 font-bold text-sm">
+                <span>Lv.<span id="level-val">1</span> <span id="rank-val">ベビー</span></span>
+                <span>成長まで: <span id="exp-val">0</span>/3</span>
+            </div>
+            <div class="w-full h-3 bg-white/50 rounded-full overflow-hidden border border-white/50 shadow-inner">
+                <div id="exp-bar" class="h-full bg-gradient-to-r from-pink-400 to-yellow-400 transition-all duration-1000" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- パピー本体 -->
+        <div id="puppy-container" class="puppy-main relative cursor-pointer active:scale-95 transition-transform">
+            <svg id="puppy-svg" width="320" height="320" viewBox="0 0 320 320" style="overflow: visible;">
+                <defs>
+                    <radialGradient id="furGrad" cx="50%" cy="50%" r="50%">
+                        <stop id="grad-start" offset="0%" stop-color="#FDF5E6" />
+                        <stop id="grad-mid" offset="80%" stop-color="#F3E5AB" />
+                        <stop id="grad-end" offset="100%" stop-color="#E6D5B8" />
+                    </radialGradient>
+                    <radialGradient id="eyeGrad" cx="40%" cy="40%" r="50%">
+                        <stop offset="0%" stop-color="#444" />
+                        <stop offset="100%" stop-color="#1A1A1A" />
+                    </radialGradient>
+                    <filter id="blurFilter">
+                        <feGaussianBlur in="SourceGraphic" stdDeviation="3" />
+                    </filter>
+                </defs>
+
+                <!-- しっぽ -->
+                <path class="tail" d="M110 220 Q60 220 50 180 Q45 140 90 150" fill="none" stroke="url(#furGrad)" stroke-width="45" stroke-linecap="round" />
+
+                <!-- からだ -->
+                <ellipse cx="160" cy="230" rx="85" ry="75" fill="url(#furGrad)" />
+                <ellipse cx="160" cy="245" rx="55" ry="45" fill="white" opacity="0.3" />
+
+                <!-- 耳 -->
+                <g>
+                    <path d="M100 95 Q80 20 135 45 L145 105 Z" fill="#D2B48C" stroke="#FDF5E6" stroke-width="4" />
+                    <path d="M220 95 Q240 20 185 45 L175 105 Z" fill="#D2B48C" stroke="#FDF5E6" stroke-width="4" />
+                </g>
+
+                <!-- お顔 -->
+                <circle cx="160" cy="135" r="90" fill="url(#furGrad)" />
+                <circle cx="105" cy="170" r="25" fill="#FFB7D5" filter="url(#blurFilter)" opacity="0.7" />
+                <circle cx="215" cy="170" r="25" fill="#FFB7D5" filter="url(#blurFilter)" opacity="0.7" />
+
+                <!-- 瞳 -->
+                <g id="eyes" class="eye-group">
+                    <circle cx="130" cy="140" r="26" fill="url(#eyeGrad)" />
+                    <circle cx="190" cy="140" r="26" fill="url(#eyeGrad)" />
+                    <circle cx="122" cy="130" r="10" fill="white" />
+                    <circle cx="182" cy="130" r="10" fill="white" />
+                </g>
+
+                <!-- 眠り目 (初期非表示) -->
+                <g id="sleepy-eyes" class="hidden" stroke="#222" stroke-width="5" fill="none" stroke-linecap="round">
+                    <path d="M115 140 Q130 150 145 140" />
+                    <path d="M175 140 Q190 150 205 140" />
+                </g>
+
+                <!-- お鼻と口 -->
+                <ellipse cx="160" cy="165" rx="12" ry="8" fill="#222" />
+                <path d="M160 173 Q160 185 145 185" stroke="#222" stroke-width="4" fill="none" stroke-linecap="round" />
+                <path d="M160 173 Q160 185 175 185" stroke="#222" stroke-width="4" fill="none" stroke-linecap="round" />
+            </svg>
+        </div>
+
+        <!-- 吹き出し -->
+        <div class="mt-8 bg-white p-6 rounded-[2.5rem] shadow-xl relative w-full border-b-8 border-slate-200 min-h-[100px] flex items-center justify-center">
+            <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-8 h-8 bg-white rotate-45"></div>
+            <p id="puppy-msg" class="text-slate-700 font-black text-center text-xl">
+                わふわふ！なでなでしてワン！
+            </p>
+        </div>
+
+        <!-- アクションボタン -->
+        <div id="action-area" class="mt-10 w-full px-4 flex gap-4">
+            <button id="main-btn" onclick="startSleep()" class="flex-1 bg-[#4F46E5] p-5 rounded-[2rem] shadow-lg hover:shadow-xl transition-all active:scale-90 border-b-4 border-[#3730A3] flex flex-col items-center gap-2">
+                <i id="btn-icon" class="fas fa-moon text-white text-2xl"></i>
+                <span id="btn-text" class="font-black text-white text-lg">おやすみ</span>
+            </button>
+            <button id="sub-btn" onclick="nadeNade()" class="bg-white/80 backdrop-blur-md p-5 rounded-[2rem] shadow-lg hover:shadow-xl transition-all active:scale-90 border-b-4 border-pink-100 flex flex-col items-center gap-2">
+                <i class="fas fa-heart text-pink-400 text-2xl"></i>
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        let exp = 0;
+        let level = 1;
+        let isSleeping = false;
+        const maxExp = 3;
+
+        const msgElement = document.getElementById('puppy-msg');
+        const expBar = document.getElementById('exp-bar');
+        const expVal = document.getElementById('exp-val');
+        const levelVal = document.getElementById('level-val');
+        const rankVal = document.getElementById('rank-val');
+        const mainBtn = document.getElementById('main-btn');
+        const btnText = document.getElementById('btn-text');
+        const btnIcon = document.getElementById('btn-icon');
+        const puppyContainer = document.getElementById('puppy-container');
+        const eyes = document.getElementById('eyes');
+        const sleepyEyes = document.getElementById('sleepy-eyes');
+
+        const ranks = ["ベビー", "ヤング", "アダルト", "マスター", "レジェンド"];
+        const furColors = [
+            ["#FDF5E6", "#F3E5AB", "#E6D5B8"], // 初期
+            ["#F0F9FF", "#BAe6FD", "#7DD3FC"], // 水色系
+            ["#FFF1F2", "#FECDD3", "#FDA4AF"], // ピンク系
+            ["#F5F3FF", "#DDD6FE", "#C4B5FD"], // 紫系
+            ["#FFFBEB", "#FEF3C7", "#FDE68A"]  // 黄金系
+        ];
+
+        function nadeNade() {
+            if (isSleeping) return;
+            msgElement.innerText = "わふ！そこ好きだワン！";
+            createHeart(window.innerWidth/2, window.innerHeight/2 - 50);
+        }
+
+        function startSleep() {
+            if (isSleeping) {
+                wakeUp();
+                return;
+            }
+
+            // 就寝フェーズ
+            isSleeping = true;
+            document.body.classList.add('night-mode');
+            msgElement.innerText = "スー...スー...（夢の中で成長中...）";
+            eyes.classList.add('hidden');
+            sleepyEyes.classList.remove('hidden');
+            
+            // ボタンを「寝ている」状態に
+            mainBtn.disabled = true;
+            mainBtn.style.opacity = "0.5";
+            btnText.innerText = "スヤスヤ...";
+
+            // 3秒後に「おはよう」可能にする
+            setTimeout(() => {
+                mainBtn.disabled = false;
+                mainBtn.style.opacity = "1";
+                mainBtn.classList.remove('bg-[#4F46E5]', 'border-[#3730A3]');
+                mainBtn.classList.add('bg-yellow-400', 'border-yellow-600');
+                btnIcon.className = "fas fa-sun text-white text-2xl";
+                btnText.innerText = "おはよう！";
+                msgElement.innerText = "ハッ！いい夢みたワン！";
+            }, 3000);
+        }
+
+        function wakeUp() {
+            isSleeping = false;
+            document.body.classList.remove('night-mode');
+            eyes.classList.remove('hidden');
+            sleepyEyes.classList.add('hidden');
+
+            // ボタンを元に戻す
+            mainBtn.classList.add('bg-[#4F46E5]', 'border-[#3730A3]');
+            mainBtn.classList.remove('bg-yellow-400', 'border-yellow-600');
+            btnIcon.className = "fas fa-moon text-white text-2xl";
+            btnText.innerText = "おやすみ";
+
+            // 経験値獲得
+            gainExp();
+        }
+
+        function gainExp() {
+            exp++;
+            if (exp >= maxExp) {
+                exp = 0;
+                levelUp();
+            }
+            updateUI();
+        }
+
+        function levelUp() {
+            level++;
+            puppyContainer.classList.add('evolution-ready');
+            msgElement.innerText = "ワン！体がポカポカするワン！";
+            
+            // 進化の演出（色変更）
+            const colorIndex = Math.min(level - 1, furColors.length - 1);
+            const colors = furColors[colorIndex];
+            
+            setTimeout(() => {
+                document.getElementById('grad-start').setAttribute('stop-color', colors[0]);
+                document.getElementById('grad-mid').setAttribute('stop-color', colors[1]);
+                document.getElementById('grad-end').setAttribute('stop-color', colors[2]);
+                
+                rankVal.innerText = ranks[Math.min(level - 1, ranks.length - 1)];
+                puppyContainer.classList.remove('evolution-ready');
+                msgElement.innerText = "進化したワン！すごいでしょ！";
+            }, 500);
+        }
+
+        function updateUI() {
+            expVal.innerText = exp;
+            levelVal.innerText = level;
+            const percent = (exp / maxExp) * 100;
+            expBar.style.width = percent + "%";
+        }
+
+        function createHeart(x, y) {
+            const heart = document.createElement('i');
+            heart.className = 'fas fa-heart fixed text-pink-400 pointer-events-none z-50';
+            heart.style.left = x + 'px';
+            heart.style.top = y + 'px';
+            heart.style.fontSize = '24px';
+            heart.style.transition = 'all 1.5s ease-out';
+            document.body.appendChild(heart);
+            
+            requestAnimationFrame(() => {
+                heart.style.transform = `translate(${(Math.random()-0.5)*100}px, -150px) scale(2)`;
+                heart.style.opacity = '0';
+            });
+
+            setTimeout(() => heart.remove(), 1500);
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
